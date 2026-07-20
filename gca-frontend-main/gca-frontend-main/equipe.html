@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GCA — Portal da Equipe</title>
+<link rel="icon" type="image/png" href="./icon-v3.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GCA Equipe">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent:#0ea5e9;--accent-hover:#0284c7;--accent-soft:#0c1a2e;--accent-text:#38bdf8;
+  --green:#22c55e;--green-soft:#052e16;--yellow:#fbbf24;--yellow-soft:#1c1300;
+  --red:#f87171;--red-soft:#1c0a0a;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;
+  --font-main:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-mono:'DM Mono','Courier New',monospace;
+  --transition:0.15s ease;
+  --bg:#0a0a0f;--bg-card:#0f0f17;--bg-hover:#141420;
+  --border:#1e1e2e;--border-mid:#2a2a3e;
+  --text-1:#f1f5f9;--text-2:#94a3b8;--text-3:#475569;
+  --nav-h:60px;
+}
+
+/* ── BASE ─────────────────────────────────────── */
+*,*::before,*::after { box-sizing:border-box;margin:0;padding:0; }
+html {
+  font-size:15px;
+  -webkit-text-size-adjust:100%; /* evita ajuste automático iOS */
+  overflow-x:hidden;
+}
+body {
+  font-family:var(--font-main);
+  background:var(--bg);
+  color:var(--text-1);
+  min-height:100vh;
+  min-height:100dvh; /* dynamic viewport height — melhor em mobile */
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  overscroll-behavior-y:none; /* evita bounce que confunde com pull-to-refresh */
+}
+button,input,select,textarea { font-family:var(--font-main); }
+* { -webkit-tap-highlight-color:transparent; } /* remove highlight azul no toque iOS */
+.hidden { display:none!important; }
+
+/* ── LOGIN ─────────────────────────────────────── */
+.login-wrap {
+  min-height:100dvh;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+}
+.login-wrap::before {
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 500px 400px at 30% 40%,rgba(14,165,233,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.login-card {
+  width:100%;max-width:360px;
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:36px 24px;
+  animation:fadeUp .4s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.login-logo{display:flex;justify-content:center;margin-bottom:20px;}
+.login-logo img{height:44px;object-fit:contain;}
+.login-title{font-size:16px;font-weight:700;text-align:center;margin-bottom:4px;}
+.login-sub{font-size:12px;color:var(--text-3);text-align:center;margin-bottom:28px;line-height:1.5;}
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:11px;font-weight:600;color:var(--text-2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;}
+.form-input {
+  width:100%;padding:13px 14px;
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text-1);
+  font-size:16px; /* ≥16px evita zoom automático no iOS Safari */
+  outline:none;transition:border-color var(--transition);
+  -webkit-appearance:none; /* remove estilo nativo iOS */
+}
+.form-input:focus{border-color:var(--accent);}
+.form-input::placeholder{color:var(--text-3);}
+/* Esconde spinners nativos do input number em todos os browsers */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+input[type=number]{-moz-appearance:textfield;}
+
+.btn {
+  padding:8px 16px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;border:none;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:all var(--transition);
+  min-height:44px; /* touch target mínimo recomendado pela Apple/Google */
+  -webkit-user-select:none;user-select:none;
+}
+.btn:active{transform:scale(.97);opacity:.9;}
+.btn-primary{background:var(--accent);color:white;width:100%;font-size:15px;}
+.btn-primary:active{background:var(--accent-hover);}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;color:var(--text-2);border:1px solid var(--border);}
+.btn-ghost:active{background:var(--bg-hover);color:var(--text-1);}
+.err-msg{font-size:12px;color:var(--red);text-align:center;min-height:16px;margin-top:10px;}
+
+/* ── APP SHELL ─────────────────────────────────── */
+.app{display:none;flex-direction:column;min-height:100dvh;}
+.app.active{display:flex;}
+
+/* ── TOPBAR ─────────────────────────────────────── */
+.topbar {
+  background:var(--bg-card);border-bottom:1px solid var(--border);
+  padding:0 16px;
+  padding-top:env(safe-area-inset-top, 0); /* notch iOS */
+  height:calc(52px + env(safe-area-inset-top, 0));
+  display:flex;align-items:center;gap:10px;
+  position:sticky;top:0;z-index:100;
+  flex-shrink:0;
+}
+.topbar-logo img{height:26px;object-fit:contain;}
+.topbar-equipe{flex:1;font-size:14px;font-weight:700;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.topbar-badge{font-size:9px;font-weight:700;background:var(--accent-soft);color:var(--accent-text);padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;flex-shrink:0;}
+.btn-sair{font-size:12px;color:var(--text-3);background:transparent;border:none;padding:8px;min-height:44px;display:flex;align-items:center;}
+.btn-sair:active{color:var(--red);}
+
+/* ── CONTEÚDO ─────────────────────────────────── */
+.tab-content {
+  flex:1;
+  padding:16px;
+  /* Espaço para a barra de navegação inferior + safe area do iPhone home bar */
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch; /* scroll com momentum no iOS */
+}
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── BOTTOM NAV (tabs no fundo — padrão iOS/Android) ── */
+.tabs {
+  position:fixed;
+  bottom:0;left:0;right:0;
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom, 0));
+  background:var(--bg-card);
+  border-top:1px solid var(--border);
+  display:flex;
+  z-index:99;
+  padding-bottom:env(safe-area-inset-bottom, 0); /* home bar iPhone */
+}
+.tab {
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;
+  border:none;background:transparent;
+  color:var(--text-3);
+  font-size:10px;font-weight:500;
+  cursor:pointer;
+  padding:8px 4px;
+  transition:color var(--transition);
+  position:relative;
+}
+.tab .tab-icon{font-size:22px;line-height:1;}
+.tab.active{color:var(--accent-text);}
+.tab.active::before{
+  content:'';position:absolute;top:0;left:20%;right:20%;
+  height:2px;background:var(--accent);border-radius:0 0 2px 2px;
+}
+.tab:active{opacity:.7;}
+.tab .badge-count{
+  display:none;position:absolute;top:6px;right:calc(50% - 18px);
+  background:var(--red);color:white;font-size:9px;font-weight:700;
+  padding:1px 5px;border-radius:10px;min-width:18px;text-align:center;
+}
+.tab .badge-count.show{display:block;}
+
+/* ── CARDS ─────────────────────────────────────── */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:12px;overflow:hidden;}
+.card-body{padding:14px 16px;}
+
+/* ── STATUS BADGES ─────────────────────────────── */
+.status-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;}
+.status-em-dia{background:rgba(34,197,94,.12);color:#22c55e;}
+.status-proximo{background:rgba(251,191,36,.12);color:#fbbf24;}
+.status-vencido{background:rgba(248,113,113,.12);color:#f87171;}
+
+/* ── ALERTA ─────────────────────────────────────── */
+.alerta-bloqueio{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);border-radius:var(--radius-md);padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;}
+.alerta-bloqueio .icon{font-size:22px;flex-shrink:0;margin-top:1px;}
+.alerta-bloqueio .texto{font-size:13px;color:var(--text-2);line-height:1.5;}
+.alerta-bloqueio .texto strong{color:var(--red);display:block;margin-bottom:3px;font-size:14px;}
+
+/* ── MEDIDOR CARD ────────────────────────────────── */
+.medidor-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-bottom:10px;}
+.medidor-card:active{background:var(--bg-hover);}
+.medidor-serial{font-size:15px;font-weight:700;font-family:var(--font-mono);color:var(--accent-text);letter-spacing:.5px;}
+.medidor-desc{font-size:12px;color:var(--text-3);margin-top:3px;}
+.medidor-prazos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.prazo-box{background:var(--bg);border-radius:var(--radius-sm);padding:10px 8px;text-align:center;}
+.prazo-label{font-size:9px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;line-height:1.3;}
+.prazo-val{font-size:18px;font-weight:800;margin-top:4px;}
+.prazo-val.ok{color:var(--green);}
+.prazo-val.warn{color:var(--yellow);}
+.prazo-val.danger{color:var(--red);}
+
+/* ── MATERIAL SALDO ──────────────────────────────── */
+.material-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);}
+.material-row:last-child{border-bottom:none;}
+.material-name{font-size:13px;font-weight:600;color:var(--text-1);line-height:1.3;}
+.material-cod{font-size:10px;color:var(--text-3);font-family:var(--font-mono);margin-top:2px;}
+.material-saldo{font-size:22px;font-weight:800;flex-shrink:0;margin-left:12px;}
+.material-saldo.ok{color:#22c55e;}
+.material-saldo.zero{color:var(--red);}
+
+/* ── SOLICITAR ───────────────────────────────────── */
+.item-solicitar{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);gap:8px;}
+.item-solicitar:last-child{border-bottom:none;}
+.qty-ctrl{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.qty-input{
+  width:68px;height:44px;
+  padding:4px 8px;
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text-1);font-size:18px;font-weight:700;text-align:center;
+  outline:none;
+  -webkit-appearance:none;
+}
+.qty-input:focus{border-color:var(--accent);}
+.qty-unit{font-size:10px;color:var(--text-3);min-width:18px;}
+
+/* ── HISTÓRICO ───────────────────────────────────── */
+.hist-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;margin-bottom:10px;}
+.hist-status{font-size:10px;font-weight:700;padding:3px 9px;border-radius:10px;display:inline-block;}
+.hist-pendente{background:rgba(251,191,36,.15);color:#fbbf24;}
+.hist-aprovado{background:rgba(34,197,94,.12);color:#22c55e;}
+.hist-entregue{background:rgba(14,165,233,.12);color:#38bdf8;}
+.hist-recusado{background:rgba(248,113,113,.12);color:#f87171;}
+
+/* ── UTILITÁRIOS ─────────────────────────────────── */
+.empty{text-align:center;padding:56px 24px;color:var(--text-3);}
+.empty-icon{font-size:40px;margin-bottom:14px;}
+.empty-txt{font-size:14px;line-height:1.5;}
+.spinner{width:28px;height:28px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{text-align:center;padding:48px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+.loading p{font-size:13px;color:var(--text-3);}
+
+/* ── TOAST ─────────────────────────────────────── */
+.toast{
+  position:fixed;
+  bottom:calc(var(--nav-h) + env(safe-area-inset-bottom, 0) + 10px);
+  left:16px;right:16px;
+  padding:14px 16px;border-radius:var(--radius-md);
+  font-size:13px;font-weight:500;
+  z-index:300;animation:toastIn .3s ease;
+  display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 24px rgba(0,0,0,.4);
+}
+.toast.success{background:#052e16;border:1px solid #22c55e;color:#22c55e;}
+.toast.error{background:#1c0a0a;border:1px solid #f87171;color:#f87171;}
+.toast.warn{background:#1c1300;border:1px solid #fbbf24;color:#fbbf24;}
+.toast.info{background:#0c1a2e;border:1px solid #38bdf8;color:#38bdf8;}
+@keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginWrap" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://i.postimg.cc/hvM5wcMw/LOGOTIPO-GCA.png" alt="GCA">
+    </div>
+    <div class="login-title">Portal da Equipe</div>
+    <div class="login-sub">Acesse com o código e senha da sua equipe</div>
+
+    <div class="form-group">
+      <label class="form-label">Código da Equipe</label>
+      <input id="loginEquipe" class="form-input" type="text" placeholder="Ex: NI201SLP-B"
+        autocomplete="off" autocapitalize="characters" spellcheck="false"
+        onkeydown="if(event.key==='Enter')document.getElementById('loginSenha').focus()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Senha</label>
+      <input id="loginSenha" class="form-input" type="password" placeholder="Senha da equipe"
+        autocomplete="current-password"
+        onkeydown="if(event.key==='Enter')fazerLogin()">
+    </div>
+
+    <button class="btn btn-primary" id="btnLogin" onclick="fazerLogin()">Entrar</button>
+    <div class="err-msg" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="appWrap" class="app">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo"><img src="https://i.postimg.cc/hvM5wcMw/LOGOTIPO-GCA.png" alt="GCA" style="height:28px;object-fit:contain;"></div>
+    <div class="topbar-equipe" id="topbarEquipe">—</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button onclick="atualizarTudo()" id="btnAtualizar" style="background:none;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);border-radius:20px;padding:4px 12px;font-size:12px;cursor:pointer">↻ Atualizar</button>
+      <div class="topbar-badge" id="topbarUnidade">—</div>
+      <button class="btn-sair" onclick="sair()">Sair</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="irTab('medidores',this)">
+      <span class="tab-icon">📟</span>
+      <span>Medidores</span>
+      <span class="badge-count" id="badgeMedVencidos"></span>
+    </button>
+    <button class="tab" onclick="irTab('materiais',this)">
+      <span class="tab-icon">🧵</span>
+      <span>Materiais</span>
+    </button>
+    <button class="tab" onclick="irTab('solicitar',this)">
+      <span class="tab-icon">📋</span>
+      <span>Solicitar</span>
+    </button>
+    <button class="tab" onclick="irTab('historico',this)">
+      <span class="tab-icon">📜</span>
+      <span>Histórico</span>
+    </button>
+  </div>
+
+  <!-- Conteúdo das tabs -->
+  <div class="tab-content">
+
+    <!-- MEDIDORES -->
+    <div id="sec-medidores" class="section active">
+      <div id="alertaBloqueio" class="alerta-bloqueio hidden">
+        <span class="icon">🚫</span>
+        <div class="texto">
+          <strong>Equipe bloqueada!</strong>
+          <span id="alertaBloqueioTxt">Você possui medidores com prazo vencido. Regularize antes de solicitar mais.</span>
+        </div>
+      </div>
+      <div id="medidoresContent">
+        <div class="loading"><div class="spinner"></div><p>Carregando medidores...</p></div>
+      </div>
+    </div>
+
+    <!-- MATERIAIS -->
+    <div id="sec-materiais" class="section">
+      <div id="materiaisContent">
+        <div class="loading"><div class="spinner"></div><p>Carregando materiais...</p></div>
+      </div>
+    </div>
+
+    <!-- SOLICITAR -->
+    <div id="sec-solicitar" class="section">
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">
+        Selecione os materiais e quantidades que deseja solicitar ao almoxarifado.
+      </div>
+      <div id="catalogoContent">
+        <div class="loading"><div class="spinner"></div><p>Carregando catálogo...</p></div>
+      </div>
+      <div id="obsWrap" class="hidden" style="margin-top:12px">
+        <label class="form-label">Observação (opcional)</label>
+        <textarea id="solObs" class="form-input" rows="2" placeholder="Urgência, local de entrega, etc."></textarea>
+      </div>
+      <div style="margin-top:14px">
+        <button class="btn btn-primary" id="btnSolicitar" onclick="enviarSolicitacao()" style="background:var(--green);border-color:var(--green)">
+          📤 Enviar Solicitação
+        </button>
+        <div class="err-msg" id="solErr"></div>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div id="sec-historico" class="section">
+      <div id="historicoContent">
+        <div class="loading"><div class="spinner"></div><p>Carregando histórico...</p></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-content -->
+</div><!-- /app -->
+
+<script>
+const API = 'https://gca-backend-production.up.railway.app';
+let _token = null;
+let _equipe = null;
+let _unidade = null;
+let _carretos = {}; // cache { tab: timestamp }
+let _qtds = {};     // quantidades selecionadas no catálogo
+
+// ═══════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════
+async function fazerLogin() {
+  const equipe = document.getElementById('loginEquipe').value.trim().toUpperCase();
+  const senha  = document.getElementById('loginSenha').value;
+  const errEl  = document.getElementById('loginErr');
+  const btn    = document.getElementById('btnLogin');
+
+  if (!equipe || !senha) { errEl.textContent = 'Preencha todos os campos'; return; }
+  btn.disabled = true; btn.textContent = 'Entrando...'; errEl.textContent = '';
+
+  try {
+    const res  = await fetch(`${API}/equipe-app/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ equipe, senha })
+    });
+    const data = await res.json();
+    if (!data.ok) { errEl.textContent = data.erro || 'Erro ao entrar'; return; }
+
+    _token   = data.token;
+    _equipe  = data.equipe;
+    _unidade = data.unidade;
+    localStorage.setItem('eq_token',   _token);
+    localStorage.setItem('eq_equipe',  _equipe);
+    localStorage.setItem('eq_unidade', _unidade);
+    abrirApp();
+  } catch { errEl.textContent = 'Erro de conexão. Tente novamente.'; }
+  finally  { btn.disabled = false; btn.textContent = 'Entrar'; }
+}
+
+function abrirApp() {
+  const nomes = { marica: 'Maricá', rio_das_ostras: 'Rio das Ostras' };
+  document.getElementById('topbarEquipe').textContent  = _equipe;
+  document.getElementById('topbarUnidade').textContent = nomes[_unidade] || _unidade;
+  document.getElementById('loginWrap').style.display = 'none';
+  document.getElementById('appWrap').classList.add('active');
+  carregarMedidores();
+}
+
+function sair() {
+  _token = _equipe = _unidade = null;
+  localStorage.removeItem('eq_token');
+  localStorage.removeItem('eq_equipe');
+  localStorage.removeItem('eq_unidade');
+  location.reload();
+}
+
+async function api(path, opts={}) {
+  const res  = await fetch(`${API}${path}`, {
+    ...opts,
+    headers: { 'Authorization': `Bearer ${_token}`, 'Content-Type': 'application/json', ...(opts.headers||{}) }
+  });
+  const data = await res.json();
+  if (res.status === 401) { sair(); return null; }
+  return data;
+}
+
+// ═══════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════
+function irTab(nome, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`sec-${nome}`).classList.add('active');
+  if (nome === 'materiais' && !_carretos.materiais) carregarMateriais();
+  if (nome === 'solicitar' && !_carretos.catalogo)  carregarCatalogo();
+  if (nome === 'historico') carregarHistorico();
+}
+
+// ═══════════════════════════════════════
+// MEDIDORES
+// ═══════════════════════════════════════
+async function carregarMedidores() {
+  const el = document.getElementById('medidoresContent');
+  const data = await api('/equipe-app/medidores');
+  if (!data?.ok) { el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-txt">Erro ao carregar medidores</div></div>`; return; }
+
+  const meds = data.data || [];
+  const bloqueados = data.modelosBloqueados || {};
+
+  // Alerta de bloqueio
+  const temBloqueio = Object.values(bloqueados).some(b => b);
+  const alertaEl = document.getElementById('alertaBloqueio');
+  if (temBloqueio) {
+    const modelos = Object.entries(bloqueados).filter(([,b])=>b).map(([k])=>k);
+    alertaEl.classList.remove('hidden');
+    document.getElementById('alertaBloqueioTxt').textContent =
+      `Prazo vencido em ${modelos.length} modelo(s) de medidor. Não será possível solicitar mais desses modelos.`;
+  } else {
+    alertaEl.classList.add('hidden');
+  }
+
+  // Badge na tab
+  const vencidos = meds.filter(m => m.statusPrazo === 'VENCIDO').length;
+  const badgeEl = document.getElementById('badgeMedVencidos');
+  if (vencidos > 0) { badgeEl.textContent = vencidos; badgeEl.classList.add('show'); }
+  else badgeEl.classList.remove('show');
+
+  if (!meds.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><div class="empty-txt">Nenhum medidor em aberto com esta equipe</div></div>`;
+    return;
+  }
+
+  // Agrupar por modelo
+  const porModelo = {};
+  meds.forEach(m => {
+    const k = m.id_material;
+    if (!porModelo[k]) porModelo[k] = { desc: m.material_descricao, meds: [] };
+    porModelo[k].meds.push(m);
+  });
+
+  el.innerHTML = Object.entries(porModelo).map(([matId, grp]) => {
+    const bloq = bloqueados[matId];
+    const serialsHtml = grp.meds.map(m => {
+      const dEq = m.diasNaEquipe; const dGl = m.diasGlobal;
+      const restEq = m.diasRestantesEquipe; const restGl = m.diasRestantesGlobal;
+      const sp = m.statusPrazo;
+      const statusHtml = sp === 'VENCIDO' ? '<span class="status-badge status-vencido">🔴 Vencido</span>'
+        : sp === 'PROXIMO' ? '<span class="status-badge status-proximo">🟡 Próx. vencimento</span>'
+        : '<span class="status-badge status-em-dia">🟢 Em dia</span>';
+
+      return `<div class="medidor-card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div class="medidor-serial">${m.numero_serie}</div>
+            <div class="medidor-desc">${m.material_descricao}</div>
+          </div>
+          ${statusHtml}
+        </div>
+        <div class="medidor-prazos">
+          <div class="prazo-box">
+            <div class="prazo-label">Prazo na equipe (10d)</div>
+            <div class="prazo-val ${m.vencidoEquipe?'danger':dEq!==null&&dEq>=7?'warn':'ok'}">
+              ${dEq !== null ? (m.vencidoEquipe ? `${dEq}d ❌` : `${restEq}d restam`) : '—'}
+            </div>
+          </div>
+          <div class="prazo-box">
+            <div class="prazo-label">Prazo global (50d)</div>
+            <div class="prazo-val ${m.vencidoGlobal?'danger':dGl!==null&&dGl>=40?'warn':'ok'}">
+              ${dGl !== null ? (m.vencidoGlobal ? `${dGl}d ❌` : `${restGl}d restam`) : '—'}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--text-1)">${grp.desc}</span>
+        <span style="font-size:10px;color:var(--text-3)">${grp.meds.length} serial(is)</span>
+        ${bloq ? '<span style="font-size:10px;font-weight:700;color:var(--red);background:var(--red-soft);padding:2px 7px;border-radius:10px">🚫 BLOQUEADO</span>' : ''}
+      </div>
+      ${serialsHtml}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// MATERIAIS (saldo)
+// ═══════════════════════════════════════
+async function carregarMateriais() {
+  const el = document.getElementById('materiaisContent');
+  const data = await api('/equipe-app/materiais');
+  _carretos.materiais = true;
+  if (!data?.ok) { el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-txt">Erro ao carregar materiais</div></div>`; return; }
+
+  const mats = data.data || [];
+  if (!mats.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🧵</div><div class="empty-txt">Nenhum material registrado para esta equipe</div></div>`;
+    return;
+  }
+
+  el.innerHTML = `<div class="card"><div class="card-body">
+    ${mats.map(m => `
+      <div class="material-row">
+        <div>
+          <div class="material-name">${m.material}</div>
+          <div class="material-cod">${m.codigo || '—'}</div>
+        </div>
+        <div>
+          <div class="material-saldo ${Number(m.saldo)>0?'ok':'zero'}">${m.saldo || 0}</div>
+          <div style="font-size:9px;color:var(--text-3);text-align:right">un.</div>
+        </div>
+      </div>`).join('')}
+  </div></div>`;
+}
+
+// ═══════════════════════════════════════
+// CATÁLOGO + SOLICITAR
+// ═══════════════════════════════════════
+async function carregarCatalogo() {
+  const el = document.getElementById('catalogoContent');
+  const data = await api('/equipe-app/catalogo');
+  _carretos.catalogo = true;
+  if (!data?.ok) { el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-txt">Erro ao carregar catálogo</div></div>`; return; }
+
+  const itens = data.data || [];
+  if (!itens.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-txt">Nenhum material disponível para solicitar</div></div>`; return; }
+
+  _qtds = {};
+  itens.forEach(it => { _qtds[it.codigo] = { qtd: 0, ...it }; });
+
+  document.getElementById('obsWrap').classList.remove('hidden');
+  el.innerHTML = `
+    <div style="background:rgba(14,165,233,.07);border:1px solid rgba(14,165,233,.2);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--accent-text)">
+      ℹ️ Se algum item não aparecer nesta lista, significa que não há estoque disponível no momento. Contate o almoxarifado.
+    </div>
+    <div class="card"><div class="card-body">
+    ${itens.map(it => `
+      <div class="item-solicitar">
+        <div style="flex:1;min-width:0">
+          <div class="material-name">${it.descricao}</div>
+          <div class="material-cod">${it.codigo}${it.tem_serial?' · 📟 serial':''}</div>
+        </div>
+        <div class="qty-ctrl" style="flex-shrink:0;margin-left:10px">
+          <input type="number" min="0" max="${it.saldo}" step="${it.unidade_med==='MT'?10:1}"
+            value="0" id="qty_${it.codigo}"
+            class="qty-input"
+            oninput="setQtd('${it.codigo}',this.value)" placeholder="0">
+          <span style="font-size:10px;color:var(--text-3)">${it.unidade_med||'un.'}</span>
+        </div>
+      </div>`).join('')}
+  </div></div>`;
+}
+
+function setQtd(cod, val) {
+  const item = _qtds[cod];
+  if (!item) return;
+  item.qtd = Math.max(0, Math.min(Number(val) || 0, item.saldo));
+  const el = document.getElementById(`qty_${cod}`);
+  if (el) el.value = item.qtd;
+}
+
+async function enviarSolicitacao() {
+  const itens = Object.values(_qtds).filter(it => it.qtd > 0).map(it => ({
+    codigo:      it.codigo,
+    descricao:   it.descricao,
+    item_id:     it.item_id || it.id_material,
+    quantidade:  it.qtd,
+    unidade_med: it.unidade_med,
+    tem_serial:  it.tem_serial || false,
+  }));
+
+  const errEl = document.getElementById('solErr');
+  if (!itens.length) { errEl.textContent = 'Selecione ao menos 1 item'; return; }
+  errEl.textContent = '';
+
+  const btn = document.getElementById('btnSolicitar');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+
+  const obs  = document.getElementById('solObs').value.trim();
+  const data = await api('/equipe-app/solicitar', {
+    method: 'POST',
+    body: JSON.stringify({ itens, observacao: obs })
+  });
+
+  btn.disabled = false;
+  btn.innerHTML = '📤 Enviar Solicitação';
+
+  if (!data?.ok) { errEl.textContent = data?.erro || 'Erro ao enviar'; return; }
+
+  // Reset quantidades
+  Object.keys(_qtds).forEach(k => { _qtds[k].qtd = 0; const el = document.getElementById(`qty_${k}`); if(el) el.value = '0'; });
+  document.getElementById('solObs').value = '';
+  mostrarToast('✅ Solicitação enviada com sucesso!', 'success');
+  _carretos.historico = false;
+}
+
+// ═══════════════════════════════════════
+// HISTÓRICO
+// ═══════════════════════════════════════
+async function carregarHistorico() {
+  const el = document.getElementById('historicoContent');
+  el.innerHTML = `<div class="loading"><div class="spinner"></div><p>Carregando...</p></div>`;
+  const data = await api('/equipe-app/solicitacoes');
+  _carretos.historico = true;
+  if (!data?.ok) { el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-txt">Erro ao carregar histórico</div></div>`; return; }
+
+  const sols = data.data || [];
+  if (!sols.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📜</div><div class="empty-txt">Nenhuma solicitação ainda</div></div>`;
+    return;
+  }
+
+  const statusMap = {
+    PENDENTE:  { cls:'hist-pendente', label:'⏳ Pendente' },
+    APROVADO:  { cls:'hist-aprovado', label:'✅ Aprovado' },
+    ATENDIDO:  { cls:'hist-entregue', label:'✅ Atendido' },
+    RECUSADO:  { cls:'hist-recusado', label:'❌ Recusado' },
+  };
+
+  el.innerHTML = sols.map(s => {
+    let itens = []; try { itens = JSON.parse(s.itens_json || '[]'); } catch {}
+    const sm = statusMap[s.status] || { cls:'hist-pendente', label: s.status };
+    const data_fmt = s.criado_em ? new Date(s.criado_em).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
+    return `<div class="hist-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:11px;color:var(--text-3)">${data_fmt}</span>
+        <span class="hist-status ${sm.cls}">${sm.label}</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-2)">
+        ${itens.map(it => `${it.descricao} × <strong>${it.quantidade}</strong>`).join(' &bull; ')}
+      </div>
+      ${s.obs_resposta ? `<div style="font-size:11px;color:var(--text-3);margin-top:6px;font-style:italic">💬 ${s.obs_resposta}</div>` : ''}
+      ${s.observacao ? `<div style="font-size:11px;color:var(--text-3);margin-top:4px">Obs: ${s.observacao}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function mostrarToast(msg, tipo='info', ms=3000) {
+  const t = document.createElement('div');
+  t.className = `toast ${tipo}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+// ═══════════════════════════════════════
+// INIT — restaurar sessão
+// ═══════════════════════════════════════
+(function init() {
+  const tok = localStorage.getItem('eq_token');
+  const eq  = localStorage.getItem('eq_equipe');
+  const un  = localStorage.getItem('eq_unidade');
+  if (tok && eq && un) {
+    _token = tok; _equipe = eq; _unidade = un;
+    abrirApp();
+  }
+})();
+async function atualizarTudo() {
+  const btn = document.getElementById('btnAtualizar');
+  if (btn) { btn.textContent = '⏳'; btn.disabled = true; }
+  try {
+    await Promise.all([carregarMedidores(), carregarMateriais()]);
+    if (btn) btn.textContent = '✓ Atualizado';
+    setTimeout(() => { if(btn){btn.textContent='↻ Atualizar';btn.disabled=false;} }, 2000);
+  } catch {
+    if (btn) { btn.textContent = '↻ Atualizar'; btn.disabled = false; }
+  }
+}
+
+</script>
+</body>
+</html>
+
